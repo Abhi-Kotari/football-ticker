@@ -2,133 +2,257 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Gridiron Live - Football Screen Ticker Overlay</title>
+  <title>Gridiron Live — Football Screen Ticker Overlay</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    /* ==========================================================================
+       Apple Design System & Liquid Glass Stylesheet
+       Adheres to the Apple Style Guide (June 2026) and macOS Human Interface Guidelines
+       ========================================================================== */
+
+    :root {
+      --system-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "SF Pro", "Helvetica Neue", sans-serif;
+      --system-blue: #0A84FF;
+      --system-blue-hover: #0071E3;
+      --system-red: #FF453A;
+      --system-green: #30D158;
+      --system-orange: #FF9F0A;
+      --system-yellow: #FFD60A;
+      --system-cyan: #64D2FF;
+      --system-gray-1: rgba(255, 255, 255, 0.12);
+      --system-gray-2: rgba(255, 255, 255, 0.08);
+      --system-gray-3: rgba(255, 255, 255, 0.05);
+      --label-primary: #FFFFFF;
+      --label-secondary: rgba(255, 255, 255, 0.72);
+      --label-tertiary: rgba(255, 255, 255, 0.45);
+      --liquid-glass-bg: rgba(26, 26, 30, 0.76);
+      --liquid-glass-border: rgba(255, 255, 255, 0.16);
+      --liquid-glass-rim: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      --apple-ease: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      background: #090d16;
-      color: #f8fafc;
+      font-family: var(--system-font);
+      background: var(--liquid-glass-bg);
+      backdrop-filter: blur(45px) saturate(210%);
+      -webkit-backdrop-filter: blur(45px) saturate(210%);
+      color: var(--label-primary);
       overflow: hidden;
       height: 100vh;
       display: flex;
       flex-direction: column;
-      border: 1px solid #334155;
+      border: 0.5px solid var(--liquid-glass-border);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), var(--liquid-glass-rim);
+      border-radius: 14px;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
     }
 
-    /* ---------------- TOP SCOREBOARD BAR ---------------- */
+    /* Draggable window support on macOS */
+    .drag-region { -webkit-app-region: drag; }
+    .no-drag { -webkit-app-region: no-drag; }
+
+    /* ---------------- 1. TOP SCOREBOARD BAR (macOS HUD) ---------------- */
     #scoreboard {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      height: 44px;
+      height: 48px;
       flex-shrink: 0;
-      background: #0f172a;
-      padding: 0 12px;
-      border-bottom: 1px solid #1e293b;
-      -webkit-app-region: drag; /* Allows dragging the window on macOS */
+      background: rgba(32, 32, 36, 0.65);
+      backdrop-filter: blur(30px);
+      -webkit-backdrop-filter: blur(30px);
+      padding: 0 14px;
+      border-bottom: 0.5px solid rgba(255, 255, 255, 0.1);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      position: relative;
     }
 
-    .no-drag { -webkit-app-region: no-drag; }
+    /* Window Controls (Traffic Lights) */
+    .window-controls {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin-right: 12px;
+      flex-shrink: 0;
+    }
 
+    .traffic-btn {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: 0.5px solid rgba(0, 0, 0, 0.25);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 8px;
+      color: rgba(0, 0, 0, 0.6);
+      transition: opacity 0.15s var(--apple-ease);
+    }
+    .traffic-btn svg {
+      opacity: 0;
+      transition: opacity 0.15s var(--apple-ease);
+    }
+    .window-controls:hover .traffic-btn svg {
+      opacity: 1;
+    }
+    .traffic-close { background: #FF5F56; border-color: #E0443E; }
+    .traffic-minimize { background: #FFBD2E; border-color: #DEA123; }
+    .traffic-zoom { background: #27C93F; border-color: #1AAB29; }
+
+    /* Team Box */
     .team-box {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
+    }
+
+    .team-crest-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.06);
+      border: 0.5px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
     }
 
     .team-logo {
-      width: 28px;
-      height: 28px;
+      width: 24px;
+      height: 24px;
       object-fit: contain;
-      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.4));
+      filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.3));
     }
 
-    .team-color-bar {
-      width: 4px;
-      height: 24px;
+    .team-color-indicator {
+      width: 3.5px;
+      height: 22px;
       border-radius: 2px;
-      background: #3b82f6;
+      background: var(--system-blue);
+      box-shadow: 0 0 8px currentColor;
+    }
+
+    .team-info {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .team-name-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
     }
 
     .team-name {
-      font-size: 13px;
-      font-weight: 700;
-      letter-spacing: 0.5px;
-      color: #ffffff;
+      font-size: 13.5px;
+      font-weight: 620;
+      letter-spacing: -0.2px;
+      color: var(--label-primary);
     }
 
     .team-rank {
       font-size: 10px;
-      font-weight: 700;
-      color: #94a3b8;
-    }
-
-    .team-score {
-      font-size: 18px;
-      font-weight: 900;
-      color: #38bdf8;
-      min-width: 28px;
-      text-align: center;
-      transition: transform 0.2s, color 0.2s;
-    }
-
-    .score-pulse {
-      color: #facc15 !important;
-      transform: scale(1.25);
+      font-weight: 600;
+      color: var(--system-yellow);
+      background: rgba(255, 214, 10, 0.16);
+      padding: 1px 4px;
+      border-radius: 4px;
     }
 
     .timeouts {
       display: flex;
       gap: 3px;
-    }
-    .to-dot {
-      width: 5px;
-      height: 5px;
-      border-radius: 50%;
-      background: #f59e0b;
-    }
-    .to-dot.used {
-      background: #334155;
+      align-items: center;
+      margin-top: 2px;
     }
 
-    /* Center Info */
+    .to-pill {
+      width: 11px;
+      height: 3px;
+      border-radius: 1.5px;
+      background: var(--system-orange);
+      box-shadow: 0 0 4px rgba(255, 159, 10, 0.5);
+      transition: background 0.2s var(--apple-ease);
+    }
+    .to-pill.used {
+      background: rgba(255, 255, 255, 0.15);
+      box-shadow: none;
+    }
+
+    .team-score {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--label-primary);
+      min-width: 32px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.5px;
+      transition: transform 0.25s var(--apple-ease), color 0.25s var(--apple-ease);
+    }
+
+    .score-pulse {
+      color: var(--system-yellow) !important;
+      transform: scale(1.22);
+    }
+
+    /* Center Info (Game Status & Situation) */
     #center-info {
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
+      cursor: pointer;
+      padding: 4px 12px;
+      border-radius: 8px;
+      transition: background 0.15s var(--apple-ease);
+    }
+    #center-info:hover {
+      background: rgba(255, 255, 255, 0.08);
     }
 
     #game-status {
-      font-size: 10px;
-      font-weight: 700;
-      color: #f87171;
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--system-red);
       display: flex;
       align-items: center;
-      gap: 4px;
+      gap: 5px;
+      letter-spacing: 0.1px;
     }
 
     .live-pulse {
       display: inline-block;
-      width: 6px;
-      height: 6px;
+      width: 6.5px;
+      height: 6.5px;
       border-radius: 50%;
-      background: #ef4444;
-      animation: pulse 1.2s infinite;
+      background: var(--system-red);
+      box-shadow: 0 0 8px var(--system-red);
+      animation: applePulse 1.4s infinite;
     }
-    @keyframes pulse {
+    @keyframes applePulse {
       0% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.4; transform: scale(0.8); }
+      50% { opacity: 0.45; transform: scale(0.85); }
       100% { opacity: 1; transform: scale(1); }
     }
 
     #game-situation {
-      font-size: 11px;
-      font-weight: 800;
-      color: #facc15;
-      letter-spacing: 0.3px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--system-yellow);
+      letter-spacing: -0.1px;
       margin-top: 1px;
       display: flex;
       align-items: center;
@@ -138,153 +262,185 @@
     .play-in-prog-badge {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
-      color: #fbbf24;
-      background: rgba(245, 158, 11, 0.22);
-      border: 1px solid rgba(245, 158, 11, 0.5);
-      padding: 1px 7px;
-      border-radius: 4px;
-      font-weight: 800;
-      font-size: 10px;
-      letter-spacing: 0.4px;
-      animation: progPulse 1.2s infinite alternate;
+      gap: 4.5px;
+      color: var(--system-yellow);
+      background: rgba(255, 214, 10, 0.16);
+      border: 0.5px solid rgba(255, 214, 10, 0.4);
+      padding: 2px 8px;
+      border-radius: 9999px;
+      font-weight: 650;
+      font-size: 10.5px;
+      letter-spacing: 0.1px;
+      animation: progAura 1.4s infinite alternate var(--apple-ease);
     }
-    @keyframes progPulse {
-      from { box-shadow: 0 0 4px rgba(245, 158, 11, 0.25); border-color: rgba(245, 158, 11, 0.4); }
-      to { box-shadow: 0 0 10px rgba(245, 158, 11, 0.7); border-color: rgba(245, 158, 11, 0.9); }
+    @keyframes progAura {
+      from { box-shadow: 0 0 6px rgba(255, 214, 10, 0.25); border-color: rgba(255, 214, 10, 0.35); }
+      to { box-shadow: 0 0 14px rgba(255, 214, 10, 0.65); border-color: rgba(255, 214, 10, 0.85); }
     }
 
-    /* Controls */
+    /* Toolbar Controls */
     #ctrls {
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 6px;
     }
 
-    .btn {
-      background: #1e293b;
-      color: #cbd5e1;
-      border: 1px solid #334155;
-      padding: 4px 8px;
-      border-radius: 5px;
+    .apple-btn {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--label-primary);
+      border: 0.5px solid rgba(255, 255, 255, 0.14);
+      padding: 4px 10px;
+      border-radius: 7px;
+      font-family: var(--system-font);
       font-size: 11px;
-      font-weight: 600;
+      font-weight: 590;
       cursor: pointer;
       display: flex;
       align-items: center;
-      gap: 4px;
-      transition: all 0.15s;
+      gap: 5px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15), inset 0 0.5px 0 rgba(255, 255, 255, 0.18);
+      transition: all 0.15s var(--apple-ease);
     }
-    .btn:hover {
-      background: #334155;
-      color: #ffffff;
-      border-color: #64748b;
+    .apple-btn svg {
+      width: 12px;
+      height: 12px;
+      fill: currentColor;
     }
-    .btn-primary {
-      background: #0284c7;
-      color: #ffffff;
-      border-color: #38bdf8;
+    .apple-btn:hover {
+      background: rgba(255, 255, 255, 0.15);
+      border-color: rgba(255, 255, 255, 0.25);
+      transform: translateY(-0.5px);
     }
-    .btn-primary:hover {
-      background: #0369a1;
+    .apple-btn:active {
+      background: rgba(255, 255, 255, 0.05);
+      transform: translateY(0.5px) scale(0.98);
     }
-    .btn-danger:hover {
-      background: #dc2626;
-      color: #ffffff;
-      border-color: #ef4444;
+    .apple-btn-primary {
+      background: var(--system-blue);
+      color: #FFFFFF;
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+    .apple-btn-primary:hover {
+      background: var(--system-blue-hover);
+      border-color: rgba(255, 255, 255, 0.3);
+    }
+    .apple-btn-close {
+      width: 24px;
+      height: 24px;
+      padding: 0;
+      justify-content: center;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.06);
+    }
+    .apple-btn-close:hover {
+      background: rgba(255, 69, 58, 0.2);
+      color: var(--system-red);
+      border-color: rgba(255, 69, 58, 0.4);
     }
 
-    /* ---------------- FOOTBALL FIELD CANVAS ---------------- */
+    /* ---------------- 2. FOOTBALL FIELD CANVAS ---------------- */
     #field-container {
       position: relative;
       flex: 1;
       min-height: 0;
       width: 100%;
-      background: #090d16;
+      background: rgba(18, 18, 22, 0.6);
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 3px 8px;
+      padding: 4px 10px;
     }
 
     #field-canvas {
       width: 100%;
       height: 100%;
-      border-radius: 4px;
+      border-radius: 8px;
       display: block;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
     }
 
-    /* Celebration Badge Overlay */
+    /* Celebration Banner */
     #celebration-badge {
       position: absolute;
       top: 50%;
       left: 50%;
       transform: translate(-50%, -50%) scale(0);
-      background: linear-gradient(135deg, #e11d48, #be123c);
-      color: #ffffff;
-      padding: 6px 16px;
-      border-radius: 20px;
+      background: rgba(28, 28, 32, 0.88);
+      backdrop-filter: blur(30px);
+      -webkit-backdrop-filter: blur(30px);
+      color: #FFFFFF;
+      padding: 8px 20px;
+      border-radius: 9999px;
       font-size: 13px;
-      font-weight: 900;
-      box-shadow: 0 0 20px rgba(225, 29, 72, 0.7), 0 4px 8px rgba(0,0,0,0.5);
-      border: 2px solid #fecdd3;
+      font-weight: 700;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+      border: 1px solid var(--system-yellow);
       pointer-events: none;
-      transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      transition: transform 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
       z-index: 10;
       white-space: nowrap;
+      display: flex;
+      align-items: center;
+      gap: 6px;
     }
     #celebration-badge.show {
       transform: translate(-50%, -50%) scale(1);
     }
 
-    /* ---------------- PLAY DESCRIPTION TICKER ---------------- */
+    /* ---------------- 3. PLAY DESCRIPTION TICKER ---------------- */
     #play-ticker {
-      height: 28px;
+      height: 30px;
       flex-shrink: 0;
-      background: #0f172a;
-      border-top: 1px solid #1e293b;
+      background: rgba(22, 22, 26, 0.72);
+      backdrop-filter: blur(25px);
+      -webkit-backdrop-filter: blur(25px);
+      border-top: 0.5px solid rgba(255, 255, 255, 0.08);
       display: flex;
       align-items: center;
-      padding: 0 12px;
-      gap: 8px;
+      padding: 0 14px;
+      gap: 10px;
       font-size: 11px;
     }
 
     #play-tag {
-      background: #2563eb;
-      color: #ffffff;
-      font-weight: 800;
-      font-size: 9px;
-      padding: 2px 6px;
-      border-radius: 3px;
-      letter-spacing: 0.5px;
+      background: var(--system-blue);
+      color: #FFFFFF;
+      font-weight: 650;
+      font-size: 9.5px;
+      padding: 2px 7px;
+      border-radius: 9999px;
+      letter-spacing: 0.2px;
       flex-shrink: 0;
+      box-shadow: 0 1px 3px rgba(10, 132, 255, 0.4);
     }
 
     #play-text {
-      color: #94a3b8;
+      color: var(--label-secondary);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
       flex: 1;
+      font-weight: 450;
+      letter-spacing: -0.1px;
     }
 
-    /* ---------------- GAME SELECTOR MODAL ---------------- */
+    /* ---------------- 4. GAME SELECTOR SHEET / DIALOG ---------------- */
     #modal-overlay {
       position: fixed;
       top: 0;
       left: 0;
       right: 0;
       bottom: 0;
-      background: rgba(15, 23, 42, 0.88);
-      backdrop-filter: blur(8px);
+      background: rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
       display: flex;
       align-items: center;
       justify-content: center;
       z-index: 100;
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.2s ease;
+      transition: opacity 0.25s var(--apple-ease);
     }
     #modal-overlay.open {
       opacity: 1;
@@ -292,262 +448,446 @@
     }
 
     #modal-dialog {
-      width: 90%;
-      max-width: 840px;
-      height: 85%;
+      width: 92%;
+      max-width: 860px;
+      height: 86%;
       max-height: 520px;
-      background: #0f172a;
-      border: 1px solid #334155;
-      border-radius: 10px;
-      box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+      background: rgba(30, 30, 34, 0.84);
+      backdrop-filter: blur(50px) saturate(210%);
+      -webkit-backdrop-filter: blur(50px) saturate(210%);
+      border: 0.5px solid rgba(255, 255, 255, 0.18);
+      border-radius: 18px;
+      box-shadow: 0 32px 70px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.25);
       display: flex;
       flex-direction: column;
       overflow: hidden;
       -webkit-app-region: no-drag;
+      animation: dialogPop 0.25s var(--apple-ease);
+    }
+    @keyframes dialogPop {
+      from { transform: scale(0.96); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
     }
 
     #modal-header {
-      padding: 12px 18px;
-      background: #1e293b;
+      padding: 14px 20px;
+      background: rgba(40, 40, 44, 0.55);
+      border-bottom: 0.5px solid rgba(255, 255, 255, 0.1);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      border-bottom: 1px solid #334155;
+    }
+
+    .modal-title-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
     }
 
     #modal-title {
       font-size: 15px;
-      font-weight: 800;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      color: var(--label-primary);
       display: flex;
       align-items: center;
       gap: 6px;
+    }
+
+    .modal-subtitle {
+      font-size: 11px;
+      color: var(--label-tertiary);
     }
 
     #modal-nav {
-      padding: 8px 18px;
-      background: #0f172a;
+      padding: 10px 20px;
+      background: rgba(24, 24, 28, 0.4);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      border-bottom: 1px solid #1e293b;
+      border-bottom: 0.5px solid rgba(255, 255, 255, 0.08);
+      gap: 12px;
     }
 
-    .tab-pills {
-      display: flex;
-      gap: 6px;
+    /* macOS Native Segmented Control */
+    .segmented-control {
+      display: inline-flex;
+      background: rgba(0, 0, 0, 0.24);
+      padding: 3px;
+      border-radius: 9999px;
+      border: 0.5px solid rgba(255, 255, 255, 0.08);
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.2);
     }
-    .tab-pill {
-      background: #1e293b;
-      color: #94a3b8;
-      border: 1px solid #334155;
-      padding: 5px 12px;
-      border-radius: 20px;
-      font-size: 11px;
-      font-weight: 700;
+
+    .segment-btn {
+      background: transparent;
+      color: var(--label-secondary);
+      border: none;
+      padding: 5px 14px;
+      border-radius: 9999px;
+      font-family: var(--system-font);
+      font-size: 11.5px;
+      font-weight: 590;
       cursor: pointer;
-      transition: all 0.15s;
+      transition: all 0.16s var(--apple-ease);
+      display: flex;
+      align-items: center;
+      gap: 5px;
     }
-    .tab-pill.active {
-      background: #0284c7;
-      color: #ffffff;
-      border-color: #38bdf8;
+    .segment-btn:hover {
+      color: var(--label-primary);
+    }
+    .segment-btn.active {
+      background: rgba(255, 255, 255, 0.18);
+      color: #FFFFFF;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35), inset 0 0.5px 0.5px rgba(255, 255, 255, 0.3);
+    }
+
+    /* macOS Search Field */
+    .search-field-container {
+      position: relative;
+      display: flex;
+      align-items: center;
+      width: 240px;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 10px;
+      width: 13px;
+      height: 13px;
+      fill: var(--label-tertiary);
+      pointer-events: none;
     }
 
     #search-box {
-      background: #1e293b;
-      border: 1px solid #334155;
-      color: #f8fafc;
-      padding: 5px 10px;
-      border-radius: 6px;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.07);
+      border: 0.5px solid rgba(255, 255, 255, 0.12);
+      color: var(--label-primary);
+      padding: 6px 28px 6px 30px;
+      border-radius: 8px;
+      font-family: var(--system-font);
       font-size: 12px;
-      width: 220px;
       outline: none;
+      transition: all 0.15s var(--apple-ease);
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.2);
+    }
+    #search-box::placeholder {
+      color: var(--label-tertiary);
     }
     #search-box:focus {
-      border-color: #38bdf8;
+      background: rgba(255, 255, 255, 0.12);
+      border-color: var(--system-blue);
+      box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.3);
     }
 
+    .search-clear-btn {
+      position: absolute;
+      right: 8px;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.2);
+      border: none;
+      color: var(--label-primary);
+      font-size: 9px;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+    .search-clear-btn:hover {
+      background: rgba(255, 255, 255, 0.35);
+    }
+
+    /* Games List Grid */
     #games-list {
       flex: 1;
       overflow-y: auto;
-      padding: 12px 18px;
+      padding: 14px 20px;
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
-      gap: 8px;
+      gap: 10px;
       align-content: start;
     }
 
+    /* Custom Apple Scrollbar */
+    #games-list::-webkit-scrollbar {
+      width: 8px;
+    }
+    #games-list::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    #games-list::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.18);
+      border-radius: 4px;
+    }
+    #games-list::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.3);
+    }
+
     .game-card {
-      background: #1e293b;
-      border: 1px solid #334155;
-      border-radius: 8px;
-      padding: 10px 14px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 0.5px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      padding: 12px 16px;
       cursor: pointer;
-      transition: all 0.15s;
+      transition: all 0.18s var(--apple-ease);
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 8px;
+      position: relative;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
     }
     .game-card:hover {
-      background: #273549;
-      border-color: #38bdf8;
+      background: rgba(255, 255, 255, 0.09);
+      border-color: rgba(255, 255, 255, 0.25);
       transform: translateY(-1px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+    .game-card:active {
+      transform: scale(0.99);
     }
 
     .card-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      font-size: 10px;
-      font-weight: 700;
-      color: #94a3b8;
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--label-secondary);
     }
+
     .card-badge {
-      background: #334155;
-      color: #93c5fd;
-      padding: 2px 5px;
-      border-radius: 3px;
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--label-primary);
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-size: 9.5px;
+      font-weight: 650;
+      letter-spacing: 0.3px;
     }
+
     .card-live {
-      color: #f87171;
-      font-weight: 800;
+      color: var(--system-red);
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 4px;
     }
 
     .card-matchup {
       display: flex;
       align-items: center;
       justify-content: space-between;
+      padding: 2px 0;
     }
+
     .card-team {
       display: flex;
       align-items: center;
-      gap: 6px;
-      font-size: 13px;
-      font-weight: 700;
+      gap: 8px;
+      font-size: 13.5px;
+      font-weight: 620;
+      letter-spacing: -0.2px;
       flex: 1;
     }
+
     .card-score {
-      font-size: 15px;
-      font-weight: 900;
-      color: #38bdf8;
-      padding: 0 10px;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--label-primary);
+      padding: 0 12px;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.2px;
     }
 
     .card-sit {
-      font-size: 10px;
-      color: #94a3b8;
+      font-size: 11px;
+      color: var(--label-tertiary);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+      font-weight: 450;
     }
 
     #modal-footer {
-      padding: 10px 18px;
-      background: #1e293b;
-      border-top: 1px solid #334155;
+      padding: 12px 20px;
+      background: rgba(40, 40, 44, 0.55);
+      border-top: 0.5px solid rgba(255, 255, 255, 0.1);
       display: flex;
       align-items: center;
       justify-content: space-between;
     }
+
+    #modal-status {
+      font-size: 11px;
+      color: var(--label-tertiary);
+    }
   </style>
 </head>
-<body>
+<body class="drag-region">
 
-  <!-- 1. TOP SCOREBOARD BAR -->
-  <div id="scoreboard">
-    <!-- Away Team -->
-    <div class="team-box no-drag" id="away-box">
-      <div class="team-color-bar" id="away-bar"></div>
-      <img class="team-logo" id="away-logo" src="" alt="">
-      <div>
-        <span class="team-rank" id="away-rank"></span>
-        <span class="team-name" id="away-name">AWAY</span>
+  <!-- 1. TOP SCOREBOARD BAR (Liquid Glass HUD) -->
+  <div id="scoreboard" class="drag-region">
+    
+    <!-- Left: macOS Traffic Lights & Away Team -->
+    <div style="display: flex; align-items: center;">
+      <div class="window-controls no-drag">
+        <div class="traffic-btn traffic-close" onclick="closeApp()" title="Close">
+          <svg viewBox="0 0 8 8"><path d="M1 1 L7 7 M7 1 L1 7" stroke="#4c0000" stroke-width="1.2" stroke-linecap="round"/></svg>
+        </div>
+        <div class="traffic-btn traffic-minimize" onclick="minimizeApp()" title="Minimize">
+          <svg viewBox="0 0 8 8"><path d="M1 4 L7 4" stroke="#5a3d00" stroke-width="1.2" stroke-linecap="round"/></svg>
+        </div>
+        <div class="traffic-btn traffic-zoom" onclick="togglePiP()" title="Picture in Picture">
+          <svg viewBox="0 0 8 8"><rect x="1" y="1" width="6" height="6" fill="none" stroke="#00470d" stroke-width="1.2" rx="1"/></svg>
+        </div>
       </div>
-      <div class="timeouts" id="away-timeouts">
-        <div class="to-dot"></div><div class="to-dot"></div><div class="to-dot"></div>
+
+      <!-- Away Team -->
+      <div class="team-box no-drag" id="away-box">
+        <div class="team-color-indicator" id="away-bar"></div>
+        <div class="team-crest-wrap">
+          <img class="team-logo" id="away-logo" src="" alt="Away team">
+        </div>
+        <div class="team-info">
+          <div class="team-name-row">
+            <span class="team-rank" id="away-rank"></span>
+            <span class="team-name" id="away-name">AWAY</span>
+          </div>
+          <div class="timeouts" id="away-timeouts">
+            <div class="to-pill"></div><div class="to-pill"></div><div class="to-pill"></div>
+          </div>
+        </div>
+        <div class="team-score" id="away-score">0</div>
       </div>
-      <div class="team-score" id="away-score">0</div>
     </div>
 
     <!-- Center Status & Situation -->
-    <div id="center-info" class="no-drag" style="cursor: pointer;" onclick="openGameModal()">
+    <div id="center-info" class="no-drag" onclick="openGameModal()" title="Click to switch game">
       <div id="game-status">
         <span class="live-pulse" id="live-dot" style="display: none;"></span>
-        <span id="status-text">Connecting...</span>
+        <span id="status-text">Connecting…</span>
       </div>
-      <div id="game-situation">1st & 10 at 50</div>
+      <div id="game-situation">1st &amp; 10 at 50</div>
     </div>
 
-    <!-- Home Team -->
-    <div class="team-box no-drag" id="home-box">
-      <div class="team-score" id="home-score">0</div>
-      <div class="timeouts" id="home-timeouts">
-        <div class="to-dot"></div><div class="to-dot"></div><div class="to-dot"></div>
+    <!-- Right: Home Team & Controls -->
+    <div style="display: flex; align-items: center; gap: 14px;">
+      <!-- Home Team -->
+      <div class="team-box no-drag" id="home-box">
+        <div class="team-score" id="home-score">0</div>
+        <div class="team-info" style="align-items: flex-end;">
+          <div class="team-name-row" style="flex-direction: row-reverse;">
+            <span class="team-rank" id="home-rank"></span>
+            <span class="team-name" id="home-name">HOME</span>
+          </div>
+          <div class="timeouts" id="home-timeouts">
+            <div class="to-pill"></div><div class="to-pill"></div><div class="to-pill"></div>
+          </div>
+        </div>
+        <div class="team-crest-wrap">
+          <img class="team-logo" id="home-logo" src="" alt="Home team">
+        </div>
+        <div class="team-color-indicator" id="home-bar"></div>
       </div>
-      <div>
-        <span class="team-name" id="home-name">HOME</span>
-        <span class="team-rank" id="home-rank"></span>
-      </div>
-      <img class="team-logo" id="home-logo" src="" alt="">
-      <div class="team-color-bar" id="home-bar"></div>
-    </div>
 
-    <!-- Controls -->
-    <div id="ctrls" class="no-drag">
-      <button class="btn btn-primary" onclick="openGameModal()">🏈 Switch Game</button>
-      <button class="btn" onclick="replayPlay()">⚡ Replay</button>
-      <button class="btn" onclick="testPlay()">🎮 Test Play</button>
-      <button class="btn" onclick="togglePiP()" id="btn-pip" title="Float over all screens and full-screen apps (Picture-in-Picture)">📌 Float</button>
-      <button class="btn" onclick="toggleDock()" id="btn-dock">⬆️ Top</button>
-      <button class="btn btn-danger" onclick="closeApp()">✕</button>
+      <!-- Toolbar Controls -->
+      <div id="ctrls" class="no-drag">
+        <button class="apple-btn apple-btn-primary" onclick="openGameModal()" title="Select a different game">
+          <svg viewBox="0 0 16 16"><path d="M8 1a7 7 0 100 14A7 7 0 008 1zm0 2.5a4.5 4.5 0 110 9 4.5 4.5 0 010-9z"/></svg>
+          Switch Game
+        </button>
+        <button class="apple-btn" onclick="replayPlay()" title="Replay the last play animation">
+          <svg viewBox="0 0 16 16"><path d="M8 3a5 5 0 104.546 2.914.75.75 0 111.364-.628A6.5 6.5 0 118 1.5v-1l3 2-3 2V3z"/></svg>
+          Replay
+        </button>
+        <button class="apple-btn" onclick="testPlay()" title="Trigger a simulated play">
+          <svg viewBox="0 0 16 16"><path d="M4.5 2A2.5 2.5 0 002 4.5v7A2.5 2.5 0 004.5 14h7a2.5 2.5 0 002.5-2.5v-7A2.5 2.5 0 0011.5 2h-7zM6 5.5l5 2.5-5 2.5v-5z"/></svg>
+          Test Play
+        </button>
+        <button class="apple-btn" onclick="togglePiP()" id="btn-pip" title="Float over all screens and full-screen apps (Picture in Picture)">
+          <svg viewBox="0 0 16 16"><path d="M2.5 2A1.5 1.5 0 001 3.5v9A1.5 1.5 0 002.5 14h11a1.5 1.5 0 001.5-1.5v-9A1.5 1.5 0 0013.5 2h-11zm6 5A1.5 1.5 0 0110 5.5h3.5A1.5 1.5 0 0115 7v4.5a1.5 1.5 0 01-1.5 1.5H10a1.5 1.5 0 01-1.5-1.5V7z"/></svg>
+          Float
+        </button>
+        <button class="apple-btn" onclick="toggleDock()" id="btn-dock" title="Toggle between top and bottom screen docking">
+          <svg viewBox="0 0 16 16"><path d="M8 2l4 5H9v7H7V7H4l4-5z"/></svg>
+          Top
+        </button>
+        <button class="apple-btn apple-btn-close" onclick="closeApp()" title="Close Gridiron Live">
+          ✕
+        </button>
+      </div>
     </div>
   </div>
 
   <!-- 2. FOOTBALL FIELD CANVAS -->
-  <div id="field-container">
+  <div id="field-container" class="no-drag">
     <canvas id="field-canvas"></canvas>
     <div id="celebration-badge">🏈 TOUCHDOWN!</div>
   </div>
 
   <!-- 3. PLAY DESCRIPTION TICKER -->
-  <div id="play-ticker">
-    <div id="play-tag">LAST PLAY</div>
-    <div id="play-text">Select a game to watch live scores & field action...</div>
+  <div id="play-ticker" class="drag-region">
+    <div id="play-tag" class="no-drag">LAST PLAY</div>
+    <div id="play-text" class="no-drag">Select a game to watch live scores and field action.</div>
   </div>
 
-  <!-- 4. GAME SELECTOR MODAL -->
+  <!-- 4. GAME SELECTOR SHEET / DIALOG -->
   <div id="modal-overlay" class="open">
     <div id="modal-dialog">
+      
+      <!-- Dialog Header -->
       <div id="modal-header">
-        <div id="modal-title">🏈 GRIDIRON LIVE — SELECT A FOOTBALL GAME</div>
-        <button class="btn" onclick="closeGameModal()" id="btn-modal-close" style="display: none;">✕ Close</button>
+        <div class="modal-title-wrap">
+          <div id="modal-title">
+            <svg style="width: 18px; height: 18px; fill: var(--system-blue);" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg>
+            Select a Football Game
+          </div>
+          <div class="modal-subtitle">Live real-time data provided by ESPN</div>
+        </div>
+        <button class="apple-btn" onclick="closeGameModal()" id="btn-modal-close" style="display: none;">Done</button>
       </div>
 
+      <!-- Dialog Navigation (Segmented Control & Search Field) -->
       <div id="modal-nav">
-        <div class="tab-pills">
-          <button class="tab-pill active" onclick="setTab('all')" id="tab-all">📋 All Games (0)</button>
-          <button class="tab-pill" onclick="setTab('live')" id="tab-live">🔴 Live Now (0)</button>
-          <button class="tab-pill" onclick="setTab('nfl')" id="tab-nfl">🛡️ NFL (0)</button>
-          <button class="tab-pill" onclick="setTab('fbs')" id="tab-fbs">🎓 College FBS (0)</button>
+        <div class="segmented-control">
+          <button class="segment-btn active" onclick="setTab('all')" id="tab-all">All Games (0)</button>
+          <button class="segment-btn" onclick="setTab('live')" id="tab-live">Live Now (0)</button>
+          <button class="segment-btn" onclick="setTab('nfl')" id="tab-nfl">NFL (0)</button>
+          <button class="segment-btn" onclick="setTab('fbs')" id="tab-fbs">College Football (0)</button>
         </div>
-        <input type="text" id="search-box" placeholder="🔍 Search team (e.g. Chiefs, UCLA)..." oninput="filterGames()">
+
+        <div class="search-field-container">
+          <svg class="search-icon" viewBox="0 0 16 16"><path d="M11.742 10.344a6.5 6.5 0 10-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 001.415-1.414l-3.85-3.85a1.007 1.007 0 00-.115-.1zM12 6.5a5.5 5.5 0 11-11 0 5.5 5.5 0 0111 0z"/></svg>
+          <input type="text" id="search-box" placeholder="Search teams or schools…" oninput="onSearchInput()">
+          <button class="search-clear-btn" id="search-clear" onclick="clearSearch()" title="Clear search">✕</button>
+        </div>
       </div>
 
+      <!-- Games Grid -->
       <div id="games-list">
-        <div style="grid-column: 1 / -1; text-align: center; color: #94a3b8; padding: 40px 0;">
-          ⚡ Fetching real-time scores from ESPN...
+        <div style="grid-column: 1 / -1; text-align: center; color: var(--label-tertiary); padding: 48px 0; font-size: 13px;">
+          Fetching real-time scores from ESPN…
         </div>
       </div>
 
+      <!-- Dialog Footer -->
       <div id="modal-footer">
-        <div id="modal-status" style="font-size: 11px; color: #94a3b8;">Loading scores...</div>
-        <button class="btn" onclick="startDemoMatchup()">🎮 Try Demo Matchup (KC vs BAL)</button>
+        <div id="modal-status">Loading games…</div>
+        <button class="apple-btn" onclick="startDemoMatchup()">View Demo Matchup (KC vs. BAL)</button>
       </div>
+
     </div>
   </div>
 
   <script>
-    // Global State
+    /* ==========================================================================
+       Gridiron Live Application Logic
+       ========================================================================== */
+
     let allGames = { all: [], live: [], nfl: [], fbs: [] };
     let currentTab = 'all';
     let currentGame = null;
@@ -610,6 +950,22 @@
     }
     window.addEventListener('resize', resizeCanvas);
 
+    // Search Field Helpers
+    function onSearchInput() {
+      const val = document.getElementById('search-box').value;
+      const clearBtn = document.getElementById('search-clear');
+      clearBtn.style.display = val ? 'flex' : 'none';
+      filterGames();
+    }
+
+    function clearSearch() {
+      const box = document.getElementById('search-box');
+      box.value = '';
+      document.getElementById('search-clear').style.display = 'none';
+      filterGames();
+      box.focus();
+    }
+
     // Initial load
     window.addEventListener('DOMContentLoaded', () => {
       resizeCanvas();
@@ -629,12 +985,12 @@
         const data = await res.json();
         allGames = data;
 
-        document.getElementById('tab-all').innerText = `📋 All Games (${data.all.length})`;
-        document.getElementById('tab-live').innerText = `🔴 Live Now (${data.live.length})`;
-        document.getElementById('tab-nfl').innerText = `🛡️ NFL (${data.nfl.length})`;
-        document.getElementById('tab-fbs').innerText = `🎓 College FBS (${data.fbs.length})`;
+        document.getElementById('tab-all').innerText = `All Games (${data.all.length})`;
+        document.getElementById('tab-live').innerText = `Live Now (${data.live.length})`;
+        document.getElementById('tab-nfl').innerText = `NFL (${data.nfl.length})`;
+        document.getElementById('tab-fbs').innerText = `College Football (${data.fbs.length})`;
 
-        document.getElementById('modal-status').innerText = `✓ Loaded ${data.live.length} live, ${data.all.length} total games.`;
+        document.getElementById('modal-status').innerText = `Loaded ${data.live.length} live games, ${data.all.length} total.`;
         renderGameCards();
 
         // If a game is active, update it
@@ -649,7 +1005,7 @@
 
     function setTab(tab) {
       currentTab = tab;
-      document.querySelectorAll('.tab-pill').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.segment-btn').forEach(el => el.classList.remove('active'));
       document.getElementById(`tab-${tab}`).classList.add('active');
       renderGameCards();
     }
@@ -673,8 +1029,8 @@
       });
 
       if (filtered.length === 0) {
-        list.innerHTML = `<div style="grid-column: 1 / -1; text-align: center; color: #94a3b8; padding: 40px 0;">
-          No games match this filter. Try clicking 'All Games' or clear your search.
+        list.innerHTML = `<div style="grid-column: 1 / -1; text-align: center; color: var(--label-tertiary); padding: 48px 0; font-size: 13px;">
+          No games match this filter. Try selecting “All Games” or clearing your search.
         </div>`;
         return;
       }
@@ -683,30 +1039,30 @@
         const isLive = g.status_state === 'in';
         const isFinal = g.status_state === 'post';
         const statusHtml = isLive
-          ? `<span class="card-live">🔴 LIVE ${escapeHtml(g.status_detail)}</span>`
-          : (isFinal ? `<span>🏁 FINAL</span>` : `<span>⏰ ${escapeHtml(g.status_detail)}</span>`);
+          ? `<span class="card-live"><span class="live-pulse" style="width: 5px; height: 5px;"></span> LIVE · ${escapeHtml(g.status_detail)}</span>`
+          : (isFinal ? `<span>Final</span>` : `<span>${escapeHtml(g.status_detail)}</span>`);
         
-        const league = g.sport === 'nfl' ? 'NFL' : 'FBS';
+        const league = g.sport === 'nfl' ? 'NFL' : 'NCAA';
         const awayLogo = g.away_team.logo_url || 'https://a.espncdn.com/i/teamlogos/nfl/500/scoreboard/nfl.png';
         const homeLogo = g.home_team.logo_url || 'https://a.espncdn.com/i/teamlogos/nfl/500/scoreboard/nfl.png';
-        const sit = g.down_distance_text ? '⚡ ' + g.down_distance_text : (g.last_play ? g.last_play.text : 'Click to watch');
+        const sit = g.down_distance_text ? g.down_distance_text : (g.last_play ? g.last_play.text : 'Click to watch');
 
         return `
           <div class="game-card" onclick="selectGame('${g.id}')">
             <div class="card-top">
               <span class="card-badge">${league}</span>
               ${statusHtml}
-              <span>${g.broadcast ? '📺 ' + escapeHtml(g.broadcast) : ''}</span>
+              <span>${g.broadcast ? escapeHtml(g.broadcast) : ''}</span>
             </div>
             <div class="card-matchup">
               <div class="card-team">
-                <img src="${awayLogo}" style="width: 20px; height: 20px; object-fit: contain;">
+                <img src="${awayLogo}" style="width: 22px; height: 22px; object-fit: contain;">
                 <span>${g.away_team.rank ? '#' + g.away_team.rank + ' ' : ''}${escapeHtml(g.away_team.short_name)}</span>
               </div>
-              <div class="card-score">${g.away_team.score} — ${g.home_team.score}</div>
+              <div class="card-score">${g.away_team.score} – ${g.home_team.score}</div>
               <div class="card-team" style="justify-content: flex-end;">
                 <span>${g.home_team.rank ? '#' + g.home_team.rank + ' ' : ''}${escapeHtml(g.home_team.short_name)}</span>
-                <img src="${homeLogo}" style="width: 20px; height: 20px; object-fit: contain;">
+                <img src="${homeLogo}" style="width: 22px; height: 22px; object-fit: contain;">
               </div>
             </div>
             <div class="card-sit">${escapeHtml(sit)}</div>
@@ -760,24 +1116,26 @@
       // Away
       document.getElementById('away-name').innerText = g.away_team.abbreviation || g.away_team.short_name;
       document.getElementById('away-score').innerText = g.away_team.score;
-      document.getElementById('away-rank').innerText = g.away_team.rank ? '#' + g.away_team.rank + ' ' : '';
-      document.getElementById('away-bar').style.background = g.away_team.color || '#3b82f6';
+      document.getElementById('away-rank').innerText = g.away_team.rank ? '#' + g.away_team.rank : '';
+      document.getElementById('away-rank').style.display = g.away_team.rank ? 'inline' : 'none';
+      document.getElementById('away-bar').style.background = g.away_team.color || 'var(--system-blue)';
       if (g.away_team.logo_url) document.getElementById('away-logo').src = g.away_team.logo_url;
       updateTimeouts('away-timeouts', g.away_team.timeouts);
 
       // Home
       document.getElementById('home-name').innerText = g.home_team.abbreviation || g.home_team.short_name;
       document.getElementById('home-score').innerText = g.home_team.score;
-      document.getElementById('home-rank').innerText = g.home_team.rank ? ' #' + g.home_team.rank : '';
-      document.getElementById('home-bar').style.background = g.home_team.color || '#ef4444';
+      document.getElementById('home-rank').innerText = g.home_team.rank ? '#' + g.home_team.rank : '';
+      document.getElementById('home-rank').style.display = g.home_team.rank ? 'inline' : 'none';
+      document.getElementById('home-bar').style.background = g.home_team.color || 'var(--system-red)';
       if (g.home_team.logo_url) document.getElementById('home-logo').src = g.home_team.logo_url;
       updateTimeouts('home-timeouts', g.home_team.timeouts);
 
       // Center Status & Situation
       const isLive = g.status_state === 'in';
       document.getElementById('live-dot').style.display = isLive ? 'inline-block' : 'none';
-      document.getElementById('status-text').innerText = isLive ? `LIVE ${g.status_detail}` : g.status_detail;
-      document.getElementById('status-text').style.color = isLive ? '#f87171' : '#facc15';
+      document.getElementById('status-text').innerText = isLive ? `LIVE · ${g.status_detail}` : g.status_detail;
+      document.getElementById('status-text').style.color = isLive ? 'var(--system-red)' : 'var(--label-secondary)';
 
       const isPlayInProgress = Boolean(
         g.is_play_in_progress ||
@@ -786,12 +1144,15 @@
 
       const sitEl = document.getElementById('game-situation');
       if (isPlayInProgress) {
-        sitEl.innerHTML = '<span class="play-in-prog-badge">⚡ PLAY IN PROGRESS</span>';
+        sitEl.innerHTML = '<span class="play-in-prog-badge">⚡ Play In Progress</span>';
       } else {
         let sitText = g.down_distance_text || 'Game in progress';
-        if (g.is_red_zone) sitText += ' [RED ZONE]';
-        sitEl.innerText = sitText;
-        sitEl.style.color = g.is_red_zone ? '#ef4444' : '#facc15';
+        if (g.is_red_zone) {
+          sitEl.innerHTML = `<span style="background: rgba(255, 69, 58, 0.18); color: var(--system-red); padding: 1px 7px; border-radius: 9999px; border: 0.5px solid rgba(255, 69, 58, 0.4);">${escapeHtml(sitText)} [Red Zone]</span>`;
+        } else {
+          sitEl.innerText = sitText;
+          sitEl.style.color = 'var(--system-yellow)';
+        }
       }
 
       // Update past play record if present
@@ -805,7 +1166,7 @@
 
       // Play text
       if (g.last_play) {
-        document.getElementById('play-tag').innerText = g.last_play.highlight_tag || g.last_play.play_type || 'PLAY';
+        document.getElementById('play-tag').innerText = g.last_play.highlight_tag || g.last_play.play_type || 'LAST PLAY';
         document.getElementById('play-text').innerText = g.last_play.text;
 
         // Trigger animation if play changed
@@ -827,18 +1188,19 @@
     function updateTimeouts(containerId, count) {
       const dots = document.getElementById(containerId).children;
       for (let i = 0; i < 3; i++) {
-        dots[i].className = i < count ? 'to-dot' : 'to-dot used';
+        dots[i].className = i < count ? 'to-pill' : 'to-pill used';
       }
     }
 
-    /* ---------------- 2D FIELD DRAWING & ANIMATION ---------------- */
+    /* ---------------- 2D FIELD DRAWING & ANIMATION (Apple Sports Polish) ---------------- */
     function drawField() {
       const rect = canvas.getBoundingClientRect();
       const w = rect.width;
       const h = rect.height;
+      if (!w || !h) return;
       ctx.clearRect(0, 0, w, h);
 
-      const marginX = 6;
+      const marginX = 8;
       const marginY = 4;
       const fieldX = marginX;
       const fieldY = marginY;
@@ -850,32 +1212,40 @@
       const ezLeft = fieldX + 10 * yardPx;
       const ezRight = fieldX + 110 * yardPx;
 
-      // Base turf stripes
+      // Base stadium turf stripes (Rich Apple Sports deep emerald aesthetic)
       for (let i = 0; i < 20; i++) {
         const sx = ezLeft + (i * 5) * yardPx;
-        ctx.fillStyle = i % 2 === 0 ? '#154726' : '#1a532d';
+        ctx.fillStyle = i % 2 === 0 ? '#1b4a28' : '#1e542d';
         ctx.fillRect(sx, fieldY, 5 * yardPx, fieldH);
       }
 
-      // Endzones
+      // Endzones with subtle vertical specular gradients
       const hColor = (currentGame && currentGame.home_team.color) || '#1e3a8a';
       const aColor = (currentGame && currentGame.away_team.color) || '#991b1b';
       const hAbbr = (currentGame && currentGame.home_team.abbreviation) || 'HOME';
       const aAbbr = (currentGame && currentGame.away_team.abbreviation) || 'AWAY';
 
-      // Left EZ (Home)
-      ctx.fillStyle = hColor;
+      // Left Endzone (Home)
+      const gradH = ctx.createLinearGradient(fieldX, fieldY, fieldX + 10 * yardPx, fieldY);
+      gradH.addColorStop(0, hColor);
+      gradH.addColorStop(1, adjustColorBrightness(hColor, -15));
+      ctx.fillStyle = gradH;
       ctx.fillRect(fieldX, fieldY, 10 * yardPx, fieldH);
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 9px sans-serif';
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '700 9.5px -apple-system, BlinkMacSystemFont, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(hAbbr, fieldX + 5 * yardPx, fieldY + fieldH / 2);
 
-      // Right EZ (Away)
-      ctx.fillStyle = aColor;
+      // Right Endzone (Away)
+      const gradA = ctx.createLinearGradient(ezRight, fieldY, ezRight + 10 * yardPx, fieldY);
+      gradA.addColorStop(0, adjustColorBrightness(aColor, -15));
+      gradA.addColorStop(1, aColor);
+      ctx.fillStyle = gradA;
       ctx.fillRect(ezRight, fieldY, 10 * yardPx, fieldH);
-      ctx.fillStyle = '#ffffff';
+
+      ctx.fillStyle = '#FFFFFF';
       ctx.fillText(aAbbr, ezRight + 5 * yardPx, fieldY + fieldH / 2);
 
       // Red zone shading if active
@@ -883,7 +1253,7 @@
         const isHomePoss = currentGame.possession_team_id === currentGame.home_team.id;
         const rzStartX = isHomePoss ? ezLeft + 80 * yardPx : ezLeft;
         const rzW = 20 * yardPx;
-        ctx.fillStyle = 'rgba(239, 68, 68, 0.25)';
+        ctx.fillStyle = 'rgba(255, 69, 58, 0.22)';
         ctx.fillRect(rzStartX, fieldY, rzW, fieldH);
       }
 
@@ -894,7 +1264,7 @@
         const isTen = y % 10 === 0;
         const isGoal = y === 0 || y === 100;
 
-        ctx.strokeStyle = isGoal ? '#ffffff' : (isTen ? 'rgba(255,255,255,0.7)' : 'rgba(255,255,255,0.25)');
+        ctx.strokeStyle = isGoal ? '#FFFFFF' : (isTen ? 'rgba(255,255,255,0.65)' : 'rgba(255,255,255,0.22)');
         ctx.lineWidth = isGoal ? 2 : 1;
         ctx.setLineDash(isTen || isGoal ? [] : [2, 2]);
 
@@ -903,23 +1273,43 @@
         ctx.lineTo(lx, fieldY + fieldH);
         ctx.stroke();
 
-        // Numbers
+        // Hash marks for 1-yard intervals (top & bottom hashes)
+        if (!isGoal && y < 100) {
+          for (let m = 1; m < 5; m++) {
+            const hx = lx + m * yardPx;
+            ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+            ctx.lineWidth = 0.75;
+            ctx.setLineDash([]);
+            // Top hash
+            ctx.beginPath();
+            ctx.moveTo(hx, fieldY + 3);
+            ctx.lineTo(hx, fieldY + 6);
+            ctx.stroke();
+            // Bottom hash
+            ctx.beginPath();
+            ctx.moveTo(hx, fieldY + fieldH - 6);
+            ctx.lineTo(hx, fieldY + fieldH - 3);
+            ctx.stroke();
+          }
+        }
+
+        // Yard Numbers (SF Pro font styling)
         if (isTen && !isGoal) {
           const num = y <= 50 ? y : 100 - y;
           ctx.fillStyle = 'rgba(255,255,255,0.85)';
-          ctx.font = 'bold 7px sans-serif';
-          ctx.fillText(num, lx, fieldY + fieldH - 6);
-          ctx.fillText(num, lx, fieldY + 6);
+          ctx.font = '600 7.5px -apple-system, BlinkMacSystemFont, sans-serif';
+          ctx.fillText(num, lx, fieldY + fieldH - 7);
+          ctx.fillText(num, lx, fieldY + 7);
         }
       }
       ctx.setLineDash([]);
 
-      // Outer border
-      ctx.strokeStyle = '#ffffff';
+      // Outer Field Border (Delicate Apple hairline)
+      ctx.strokeStyle = 'rgba(255,255,255,0.85)';
       ctx.lineWidth = 1;
       ctx.strokeRect(fieldX, fieldY, fieldW, fieldH);
 
-      // Calculate Ball Position - NEVER jump to 50 when in progress!
+      // Ball Position Calculation
       let ballYard = 50;
       let driveDir = 1;
 
@@ -950,7 +1340,7 @@
       let ballX = ezLeft + (ballYard / 100.0) * (100 * yardPx);
       let ballY = fieldY + fieldH / 2;
 
-      // Draw Past Play Indicator (Dashed Previous Snap Line & Shaded Trail)
+      // Draw Past Play Indicator (Apple Style: Dashed line and shaded corridor)
       if (persistentPrevPlay && persistentPrevPlay.start !== null && persistentPrevPlay.end !== null) {
         const pStartX = ezLeft + (persistentPrevPlay.start / 100.0) * (100 * yardPx);
         const pEndX = ezLeft + (persistentPrevPlay.end / 100.0) * (100 * yardPx);
@@ -959,19 +1349,19 @@
 
         if (wPlay > 3) {
           const isGain = (persistentPrevPlay.yards || 0) >= 0;
-          ctx.fillStyle = isGain ? 'rgba(34, 197, 94, 0.16)' : 'rgba(239, 68, 68, 0.16)';
+          ctx.fillStyle = isGain ? 'rgba(48, 209, 88, 0.18)' : 'rgba(255, 69, 58, 0.18)';
           ctx.fillRect(minPX, fieldY, wPlay, fieldH);
 
           const sign = persistentPrevPlay.yards > 0 ? `+${persistentPrevPlay.yards}` : `${persistentPrevPlay.yards}`;
-          ctx.fillStyle = isGain ? 'rgba(134, 239, 172, 0.9)' : 'rgba(252, 165, 165, 0.9)';
-          ctx.font = 'bold 8px -apple-system, BlinkMacSystemFont, sans-serif';
+          ctx.fillStyle = isGain ? '#30D158' : '#FF453A';
+          ctx.font = '700 8.5px -apple-system, BlinkMacSystemFont, sans-serif';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'top';
           ctx.fillText(`${sign} YDS`, minPX + wPlay / 2, fieldY + 3);
         }
 
-        // Dashed Previous Snap line (cyan)
-        ctx.strokeStyle = '#38bdf8';
+        // Dashed Previous Snap line (Cyan)
+        ctx.strokeStyle = 'var(--system-cyan)';
         ctx.lineWidth = 1.5;
         ctx.setLineDash([4, 3]);
         ctx.beginPath();
@@ -980,11 +1370,11 @@
         ctx.stroke();
         ctx.setLineDash([]);
 
-        ctx.fillStyle = '#7dd3fc';
-        ctx.font = 'bold 7px -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.fillStyle = '#64D2FF';
+        ctx.font = '650 7.5px -apple-system, BlinkMacSystemFont, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'bottom';
-        ctx.fillText('PREV SNAP', pStartX, fieldY + fieldH - 2);
+        ctx.fillText('PREVIOUS SNAP', pStartX, fieldY + fieldH - 2);
       }
 
       // If animation is active, override ballX & ballY
@@ -993,7 +1383,7 @@
         ballY = anim.currentY;
 
         // Trajectory flight trail
-        ctx.strokeStyle = '#facc15';
+        ctx.strokeStyle = '#FFD60A';
         ctx.lineWidth = 2;
         ctx.setLineDash([3, 3]);
         ctx.beginPath();
@@ -1003,9 +1393,9 @@
         ctx.setLineDash([]);
       }
 
-      // Line of Scrimmage (LOS) - Blue
+      // Line of Scrimmage (LOS) - Cyan
       const losX = ezLeft + (ballYard / 100.0) * (100 * yardPx);
-      ctx.strokeStyle = '#38bdf8';
+      ctx.strokeStyle = '#64D2FF';
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(losX, fieldY);
@@ -1020,10 +1410,10 @@
         // Yellow zone highlight
         const minX = Math.min(losX, fdX);
         const wZone = Math.abs(fdX - losX);
-        ctx.fillStyle = 'rgba(250, 204, 21, 0.15)';
+        ctx.fillStyle = 'rgba(255, 214, 10, 0.16)';
         ctx.fillRect(minX, fieldY, wZone, fieldH);
 
-        ctx.strokeStyle = '#facc15';
+        ctx.strokeStyle = '#FFD60A';
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.moveTo(fdX, fieldY);
@@ -1042,71 +1432,83 @@
       if (inProgActive) {
         const pulse = Math.sin(Date.now() / 150) * 0.5 + 0.5;
         // Aura around LOS and ball
-        ctx.fillStyle = `rgba(245, 158, 11, ${0.12 + 0.15 * pulse})`;
-        ctx.fillRect(ballX - 16, fieldY, 32, fieldH);
+        ctx.fillStyle = `rgba(255, 159, 10, ${0.12 + 0.16 * pulse})`;
+        ctx.fillRect(ballX - 18, fieldY, 36, fieldH);
 
-        // Center Field Banner
-        const bw = 150;
-        const bh = 18;
+        // Center Field Live Activity Banner
+        const bw = 160;
+        const bh = 20;
         const bx = fieldX + (fieldW - bw) / 2;
         const by = fieldY + 5;
 
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
-        ctx.strokeStyle = `rgba(245, 158, 11, ${0.7 + 0.3 * pulse})`;
-        ctx.lineWidth = 1.5;
+        ctx.fillStyle = 'rgba(24, 24, 28, 0.92)';
+        ctx.strokeStyle = `rgba(255, 214, 10, ${0.7 + 0.3 * pulse})`;
+        ctx.lineWidth = 1;
         ctx.beginPath();
-        if (ctx.roundRect) ctx.roundRect(bx, by, bw, bh, 9);
+        if (ctx.roundRect) ctx.roundRect(bx, by, bw, bh, 10);
         else ctx.rect(bx, by, bw, bh);
         ctx.fill();
         ctx.stroke();
 
-        ctx.fillStyle = '#facc15';
-        ctx.font = 'bold 9px -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.fillStyle = '#FFD60A';
+        ctx.font = '700 9.5px -apple-system, BlinkMacSystemFont, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText('⚡ PLAY IN PROGRESS', bx + bw / 2, by + bh / 2);
 
-        // Keep pulse alive
         requestAnimationFrame(drawField);
       }
 
-      // Draw Ball Marker
+      // Draw Ball Marker (Apple Sports football rendering)
       // Glow
-      ctx.fillStyle = 'rgba(245, 158, 11, 0.4)';
+      ctx.fillStyle = 'rgba(255, 159, 10, 0.35)';
       ctx.beginPath();
-      ctx.arc(ballX, ballY, 10, 0, Math.PI * 2);
+      ctx.arc(ballX, ballY, 11, 0, Math.PI * 2);
       ctx.fill();
 
-      // Football
-      ctx.fillStyle = '#78350f';
+      // Football body
+      ctx.fillStyle = '#853e14';
       ctx.strokeStyle = '#fef3c7';
       ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.ellipse(ballX, ballY, 7, 4, 0, 0, Math.PI * 2);
+      ctx.ellipse(ballX, ballY, 7.5, 4.5, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
-      // Laces
-      ctx.strokeStyle = '#ffffff';
+      // White laces
+      ctx.strokeStyle = '#FFFFFF';
       ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.moveTo(ballX - 3, ballY);
-      ctx.lineTo(ballX + 3, ballY);
-      ctx.moveTo(ballX, ballY - 2);
-      ctx.lineTo(ballX, ballY + 2);
+      ctx.moveTo(ballX - 3.5, ballY);
+      ctx.lineTo(ballX + 3.5, ballY);
+      ctx.moveTo(ballX, ballY - 2.5);
+      ctx.lineTo(ballX, ballY + 2.5);
       ctx.stroke();
 
-      // Drive Arrow
-      ctx.fillStyle = '#fef08a';
-      ctx.font = 'bold 9px sans-serif';
-      ctx.fillText(driveDir > 0 ? '▶' : '◀', ballX + (driveDir * 13), ballY);
+      // Direction Chevron Arrow
+      ctx.fillStyle = '#FFD60A';
+      ctx.font = '700 9px sans-serif';
+      ctx.fillText(driveDir > 0 ? '▶' : '◀', ballX + (driveDir * 14), ballY);
+    }
+
+    function adjustColorBrightness(col, percent) {
+      if (!col || col.indexOf('#') !== 0) return col || '#1e3a8a';
+      let num = parseInt(col.slice(1), 16);
+      if (isNaN(num)) return col;
+      let r = (num >> 16) + Math.round(255 * (percent / 100));
+      let g = ((num >> 8) & 0x00FF) + Math.round(255 * (percent / 100));
+      let b = (num & 0x0000FF) + Math.round(255 * (percent / 100));
+      r = Math.min(255, Math.max(0, r));
+      g = Math.min(255, Math.max(0, g));
+      b = Math.min(255, Math.max(0, b));
+      return '#' + (g | (b << 8) | (r << 16)).toString(16).padStart(6, '0');
     }
 
     function triggerAnimation(play) {
       if (!currentGame) return;
 
       const rect = canvas.getBoundingClientRect();
-      const marginX = 6;
+      const marginX = 8;
       const fieldW = rect.width - marginX * 2;
       const yardPx = fieldW / 120.0;
       const ezLeft = marginX + 10 * yardPx;
@@ -1133,10 +1535,10 @@
     function runAnimStep() {
       if (!anim.active) return;
 
-      anim.t += 0.035; // ~30 frames
+      anim.t += 0.035;
       if (anim.t > 1) anim.t = 1;
 
-      // Ease in-out
+      // Apple standard ease-in-out
       const ease = 0.5 - 0.5 * Math.cos(anim.t * Math.PI);
       anim.currentX = anim.startX + (anim.endX - anim.startX) * ease;
       const arc = 14 * Math.sin(anim.t * Math.PI);
@@ -1155,7 +1557,7 @@
 
     function showCelebration(tag) {
       const badge = document.getElementById('celebration-badge');
-      badge.innerText = tag || '⚡ PLAY COMPLETE!';
+      badge.innerText = tag || '⚡ Play Complete!';
       badge.classList.add('show');
       setTimeout(() => badge.classList.remove('show'), 2600);
     }
@@ -1171,7 +1573,6 @@
     function testPlay() {
       if (!currentGame) return;
 
-      // Toggle test between a play in progress and completing the play
       if (!currentGame.is_play_in_progress && Math.random() > 0.5) {
         currentGame.is_play_in_progress = true;
         currentGame.down_distance_text = 'Play in progress';
@@ -1181,10 +1582,10 @@
 
       currentGame.is_play_in_progress = false;
       const plays = [
-        { stat_yards: 42, highlight_tag: 'TOUCHDOWN! 🏈', text: '(01:15) Patrick Mahomes 42-yard touchdown pass to Travis Kelce! 🏈' },
-        { stat_yards: 18, highlight_tag: '1ST DOWN! ⚡', text: '(02:30) Shotgun pass complete short right for 18 yards, 1ST DOWN!' },
-        { stat_yards: -8, highlight_tag: 'SACK! 💥', text: '(03:10) Quarterback sacked for a loss of 8 yards!' },
-        { stat_yards: 14, highlight_tag: 'RUSH +14 ⚡', text: '(00:45) Direct handoff up the middle for 14 yards to the 18!' }
+        { stat_yards: 42, highlight_tag: 'TOUCHDOWN! 🏈', text: '(01:15) Patrick Mahomes 42-yard touchdown pass to Travis Kelce!' },
+        { stat_yards: 18, highlight_tag: '1ST DOWN! ⚡', text: '(02:30) Shotgun pass complete short right for 18 yards, 1st Down!' },
+        { stat_yards: -8, highlight_tag: 'SACK! 💥', text: '(03:10) Quarterback sacked for a loss of 8 yards.' },
+        { stat_yards: 14, highlight_tag: 'RUSH +14 ⚡', text: '(00:45) Direct handoff up the middle for 14 yards to the 18.' }
       ];
       const p = plays[Math.floor(Math.random() * plays.length)];
       
@@ -1211,7 +1612,7 @@
         short_name: 'BAL @ KC',
         sport: 'nfl',
         status_state: 'in',
-        status_detail: '4th Qtr - 1:15',
+        status_detail: '4th Qtr · 1:15',
         broadcast: 'NBC',
         down: 1,
         distance: 10,
@@ -1233,8 +1634,8 @@
           color: '#e31837', logo_url: 'https://a.espncdn.com/i/teamlogos/nfl/500/kc.png', rank: 1, timeouts: 3
         },
         last_play: {
-          id: 'demo_play_1', stat_yards: 32, highlight_tag: '1ST DOWN! ⚡',
-          text: '(01:15) Shotgun #15 P.Mahomes pass complete deep right to #87 T.Kelce for 32 yards to BAL 18, 1ST DOWN! ⚡'
+          id: 'demo_play_1', stat_yards: 32, highlight_tag: '1st Down! ⚡',
+          text: '(01:15) Shotgun #15 P.Mahomes pass complete deep right to #87 T.Kelce for 32 yards to BAL 18, 1st Down.'
         }
       };
       if (pollInterval) clearInterval(pollInterval);
@@ -1264,7 +1665,7 @@
 
     async function togglePiP() {
       if (!('documentPictureInPicture' in window)) {
-        alert("Picture-in-Picture window is supported in Chrome 116+! Make sure you run in Chrome.");
+        alert("Picture in Picture window requires Google Chrome 116 or later.");
         return;
       }
 
@@ -1281,7 +1682,7 @@
         });
         pipWindowInstance = pipWin;
 
-        // Copy styles to PiP window
+        // Copy styles to Picture in Picture window
         [...document.styleSheets].forEach((sheet) => {
           try {
             const rules = [...sheet.cssRules].map((r) => r.cssText).join('');
@@ -1306,7 +1707,12 @@
         pipWin.document.body.appendChild(playTicker);
 
         const pipBtn = document.getElementById('btn-pip');
-        if (pipBtn) pipBtn.innerText = '📌 Dock Back';
+        if (pipBtn) {
+          pipBtn.innerHTML = `
+            <svg viewBox="0 0 16 16"><path d="M2.5 2A1.5 1.5 0 001 3.5v9A1.5 1.5 0 002.5 14h11a1.5 1.5 0 001.5-1.5v-9A1.5 1.5 0 0013.5 2h-11zm6 5A1.5 1.5 0 0110 5.5h3.5A1.5 1.5 0 0115 7v4.5a1.5 1.5 0 01-1.5 1.5H10a1.5 1.5 0 01-1.5-1.5V7z"/></svg>
+            Dock Back
+          `;
+        }
 
         setTimeout(resizeCanvas, 50);
 
@@ -1314,12 +1720,17 @@
           document.body.insertBefore(scoreboard, modalOverlay);
           document.body.insertBefore(fieldContainer, modalOverlay);
           document.body.insertBefore(playTicker, modalOverlay);
-          if (pipBtn) pipBtn.innerText = '📌 Float';
+          if (pipBtn) {
+            pipBtn.innerHTML = `
+              <svg viewBox="0 0 16 16"><path d="M2.5 2A1.5 1.5 0 001 3.5v9A1.5 1.5 0 002.5 14h11a1.5 1.5 0 001.5-1.5v-9A1.5 1.5 0 0013.5 2h-11zm6 5A1.5 1.5 0 0110 5.5h3.5A1.5 1.5 0 0115 7v4.5a1.5 1.5 0 01-1.5 1.5H10a1.5 1.5 0 01-1.5-1.5V7z"/></svg>
+              Float
+            `;
+          }
           pipWindowInstance = null;
           setTimeout(resizeCanvas, 50);
         });
       } catch (err) {
-        console.error("PiP error:", err);
+        console.error("Picture in Picture error:", err);
       }
     }
 
@@ -1327,9 +1738,20 @@
       const btn = document.getElementById('btn-dock');
       const isTop = btn.innerText.includes('Top');
       const newPos = isTop ? 'top' : 'bottom';
-      btn.innerText = isTop ? '⬇️ Bottom' : '⬆️ Top';
+      btn.innerHTML = isTop ? `
+        <svg viewBox="0 0 16 16"><path d="M8 14l-4-5h3V2h2v7h3l-4 5z"/></svg>
+        Bottom
+      ` : `
+        <svg viewBox="0 0 16 16"><path d="M8 2l4 5H9v7H7V7H4l4-5z"/></svg>
+        Top
+      `;
       callNative('dock', { pos: newPos });
       fetch('/api/dock?pos=' + newPos);
+    }
+
+    function minimizeApp() {
+      callNative('minimize');
+      fetch('/api/minimize');
     }
 
     function closeApp() {

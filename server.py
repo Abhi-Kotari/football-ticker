@@ -246,6 +246,27 @@ class GridironHTTPHandler(BaseHTTPRequestHandler):
             threading.Thread(target=shutdown, daemon=True).start()
             return
 
+        # 7. Minimize Window (Yellow Traffic Light)
+        if path == "/api/minimize":
+            def do_min():
+                script = '''
+                tell application "Google Chrome"
+                    repeat with w in windows
+                        if name of w contains "Gridiron" then
+                            set miniaturized of w to true
+                            return
+                        end if
+                    end repeat
+                end tell
+                '''
+                try:
+                    subprocess.run(["osascript", "-e", script], capture_output=True, timeout=1.0)
+                except Exception:
+                    pass
+            threading.Thread(target=do_min, daemon=True).start()
+            self.send_json({"ok": True})
+            return
+
         # Fallback 404
         self.send_error(404, "Not Found")
 
